@@ -1,3 +1,8 @@
+## 3.0.0pre 2026-12-23 <code at nfrastack dot com>
+
+   ### Added
+      - NFX
+
 ## 2.0.7 2026-10-31 <code at nfrastack dot com>
 
    ### Added

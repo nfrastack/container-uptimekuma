@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[func.uptimekuma_bootstrap_filesystems]
+[func.uptimekuma_bootstrap_filesystems.body.data]
+op = create_folder
+path = ${DATA_PATH}
+owner = uptimekuma:uptimekuma
+mode = 750
+on-fail = exit
+
+[func.uptimekuma_bootstrap_filesystems.body.link]
+[if:${DATA_PATH%/}!=/app/data]
+op = symlink
+src = ${DATA_PATH}
+dest = /app/data
+on-fail = warn
+
+[func.uptimekuma_bootstrap_filesystems.body.logdir]
+[if:${LOG_TYPE,,}=both]
+[if:${LOG_TYPE,,}=file]
+op = create_folder
+path = ${LOG_PATH}
+owner = uptimekuma:uptimekuma
+mode = 755
+on-fail = warn
+
+[func.uptimekuma_configure_db]
+[if:${SETUP_TYPE,,}=auto]
+[func.uptimekuma_configure_db.body.mysql]
+[if:${SETUP_TYPE,,}=auto]
+[if:${DB_TYPE,,}=mysql]
+[if:${DB_TYPE,,}=mariadb]
+op = write_file
+file = ${DATA_PATH%/}/db-config.json
+owner = uptimekuma:uptimekuma
+mode = 0644
+text = {"type":"mysql","port":${DB_PORT},"hostname":"${DB_HOST}","username":"${DB_USER}","password":"${DB_PASS}","dbName":"${DB_NAME}"}
+on-fail = exit
+
+[func.uptimekuma_configure_db.body.sqlite]
+[if:${SETUP_TYPE,,}=auto]
+[if:${DB_TYPE,,}=sqlite]
+op = write_file
+file = ${DATA_PATH%/}/db-config.json
+owner = uptimekuma:uptimekuma
+mode = 0644
+text = {"type":"sqlite"}
+on-fail = exit
+
+[func.uptimekuma_configure_db.body.other]
+[if:${SETUP_TYPE,,}=auto]
+[if:${DB_TYPE,,}=internal]
+op = write_file
+file = ${DATA_PATH%/}/db-config.json
+owner = uptimekuma:uptimekuma
+mode = 0644
+text = {"type":"sqlite"}
+on-fail = exit

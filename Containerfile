@@ -23,13 +23,15 @@ COPY README.md /usr/src/container/README.md
 
 ARG \
     UPTIMEKUMA_VERSION="2.5.9" \
-    UPTIMEKUMA_REPO_URL="https://github.com/louislam/uptime-kuma"
-
+    UPTIMEKUMA_REPO_URL="https://github.com/louislam/uptime-kuma" \
+ \
+    GIT_SHA
 ENV \
     IMAGE_NAME="nfrastack/uptimekuma" \
     IMAGE_REPO_URL="https://github.com/nfrastack/container-uptimekuma/"
 
 RUN echo "" && \
+    set -a && \
     BUILD_ENV=" \
                 10-nginx/ENABLE_NGINX=FALSE \
                 10-nginx/NGINX_MODE=proxy \
@@ -51,21 +53,21 @@ RUN echo "" && \
                                     sqlite \
                                 " \
                                 && \
-    source /container/base/functions/container/build && \
-    container_build_log image && \
-    create_user uptimekuma 8080 uptimekuma 8080 /dev/null && \
-    package update && \
-    package upgrade && \
-    package install \
+
+    nfx build log image && \
+    nfx user add --uid 8080 --gid 8080 --group uptimekuma --home /dev/null --shell /sbin/nologin uptimekuma && \
+    nfx package update && \
+    nfx package upgrade && \
+    nfx package install \
                         UPTIMEKUMA_BUILD_DEPS \
                         UPTIMEKUMA_RUN_DEPS \
                     && \
-    \
-    clone_git_repo "${UPTIMEKUMA_REPO_URL}" "${UPTIMEKUMA_VERSION}" && \
-    build_assets src ${GIT_REPO_SRC_UPTIMEKUMA} && \
-    build_assets scripts && \
+    eval "$(nfx build repo clone "${UPTIMEKUMA_REPO_URL}" "${UPTIMEKUMA_VERSION}")" && \
+    cd "${GIT_REPO_SRC_UPTIME_KUMA}" && \
+    nfx build assets src "${GIT_REPO_SRC_UPTIME_KUMA}" && \
+    nfx build assets scripts && \
     mkdir -p /app && \
-    cp .npmrc /app && \
+    if [ -f .npmrc ]; then cp .npmrc /app; fi && \
     cp package*.json /app && \
     npm ci && \
     npm run build && \
@@ -74,14 +76,16 @@ RUN echo "" && \
     cd /app/ && \
     npm ci --omit=dev && \
     chown -R uptimekuma:uptimekuma /app && \
-    container_build_log add "Uptime Kuma" "${UPTIMEKUMA_VERSION}" "${UPTIMEKUMA_REPO_URL}" && \
+    nfx build log add "Uptime Kuma" "${UPTIMEKUMA_VERSION}" "${UPTIMEKUMA_REPO_URL}" && \
     \
-    package remove \
+    nfx package remove \
                     UPTIMEKUMA_BUILD_DEPS \
                     && \
     \
-    package cleanup && \
+    nfx package cleanup && \
+    nfx build sbom snapshot && \
     rm -rf \
             /build-assets
 
 COPY rootfs /
+

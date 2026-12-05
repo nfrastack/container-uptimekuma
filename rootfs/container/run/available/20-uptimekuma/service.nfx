@@ -1,0 +1,21 @@
+# Pilot service manifest for Uptime Kuma.
+# Faithful translation of run/available/20-uptimekuma/run:
+#   NODE_ENVIRONMENT/PORT exports, cd /app, LOG_TYPE matrix,
+#   "Starting Uptime Kuma <version>" banner.
+# Validate: container manifest <this dir> (with container env loaded).
+[service]
+command = node
+args = server/server.js
+user = uptimekuma
+dir = /app
+name = Uptime Kuma
+version_from = buildlog:Uptime Kuma
+env = NODE_ENVIRONMENT=production, PORT=${LISTEN_PORT}
+
+[restart]
+restarts = 0
+
+[log]
+type = ${LOG_TYPE}
+path = ${LOG_PATH}/${LOG_FILE}
+prefix = [uptimekuma]
