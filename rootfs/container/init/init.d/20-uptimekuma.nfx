@@ -1,0 +1,27 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+name = 20-uptimekuma
+manifest_version = 1
+run = sequential
+
+[step.bootstrap_filesystems]
+op = call
+func = uptimekuma_bootstrap_filesystems
+on-fail = exit
+
+[step.configure_db]
+op = call
+func = uptimekuma_configure_db
+on-fail = exit
+
+[step.custom_files]
+op = custom_files
+src = ${CONTAINER_CUSTOM_PATH}
+dest = /
+
+[step.custom_scripts]
+op = custom_scripts
+dir = ${CONTAINER_CUSTOM_SCRIPTS_PATH}

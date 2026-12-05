@@ -17,19 +17,19 @@ LABEL \
         org.opencontainers.image.vendor="Nfrastack <https://www.nfrastack.com>" \
         org.opencontainers.image.licenses="MIT"
 
-COPY CHANGELOG.md /usr/src/container/CHANGELOG.md
-COPY LICENSE /usr/src/container/LICENSE
-COPY README.md /usr/src/container/README.md
+COPY CHANGELOG.md LICENSE README.md build-rules /usr/src/container/
 
 ARG \
-    UPTIMEKUMA_VERSION="2.5.9" \
-    UPTIMEKUMA_REPO_URL="https://github.com/louislam/uptime-kuma"
-
+    UPTIMEKUMA_VERSION="2.5.14" \
+    UPTIMEKUMA_REPO_URL="https://github.com/louislam/uptime-kuma" \
+    GIT_SHA
+    
 ENV \
     IMAGE_NAME="nfrastack/uptimekuma" \
     IMAGE_REPO_URL="https://github.com/nfrastack/container-uptimekuma/"
 
 RUN echo "" && \
+    set -a && \
     BUILD_ENV=" \
                 10-nginx/ENABLE_NGINX=FALSE \
                 10-nginx/NGINX_MODE=proxy \
@@ -39,7 +39,6 @@ RUN echo "" && \
               && \
     UPTIMEKUMA_BUILD_DEPS_ALPINE=" \
                                         git \
-                                        npm \
                                     " \
                                 && \
     \
@@ -47,25 +46,22 @@ RUN echo "" && \
                                     chromium \
                                     jq \
                                     mariadb-client \
-                                    nodejs \
                                     sqlite \
                                 " \
                                 && \
-    source /container/base/functions/container/build && \
-    container_build_log image && \
-    create_user uptimekuma 8080 uptimekuma 8080 /dev/null && \
-    package update && \
-    package upgrade && \
-    package install \
+    nfx build log image && \
+    nfx user add --uid 8080 --gid 8080 --group uptimekuma --home /dev/null --shell /sbin/nologin uptimekuma && \
+    nfx package update && \
+    nfx package upgrade && \
+    nfx package install \
                         UPTIMEKUMA_BUILD_DEPS \
                         UPTIMEKUMA_RUN_DEPS \
                     && \
-    \
-    clone_git_repo "${UPTIMEKUMA_REPO_URL}" "${UPTIMEKUMA_VERSION}" && \
-    build_assets src ${GIT_REPO_SRC_UPTIMEKUMA} && \
-    build_assets scripts && \
+    nfx package build node nodepkg && \
+    eval "$(nfx build repo clone "${UPTIMEKUMA_REPO_URL}" "${UPTIMEKUMA_VERSION}")" && \
+    cd "${GIT_REPO_SRC_UPTIME_KUMA}" && \
     mkdir -p /app && \
-    cp .npmrc /app && \
+    if [ -f .npmrc ]; then cp .npmrc /app; fi && \
     cp package*.json /app && \
     npm ci && \
     npm run build && \
@@ -74,14 +70,14 @@ RUN echo "" && \
     cd /app/ && \
     npm ci --omit=dev && \
     chown -R uptimekuma:uptimekuma /app && \
-    container_build_log add "Uptime Kuma" "${UPTIMEKUMA_VERSION}" "${UPTIMEKUMA_REPO_URL}" && \
+    nfx build log add "Uptime Kuma" "${UPTIMEKUMA_VERSION}" "${UPTIMEKUMA_REPO_URL}" && \
     \
-    package remove \
+    nfx package remove \
                     UPTIMEKUMA_BUILD_DEPS \
                     && \
     \
-    package cleanup && \
-    rm -rf \
-            /build-assets
+    nfx package cleanup && \
+    nfx build sbom snapshot
 
 COPY rootfs /
+
